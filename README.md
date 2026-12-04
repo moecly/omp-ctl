@@ -4,7 +4,9 @@ A desktop app for managing [omp](https://omp.sh) configuration without editing Y
 
 English | [简体中文](README.zh-CN.md)
 
-![Overview](docs/screenshots/overview.png)
+![Overview](docs/screenshots/overview-light.png)
+
+The default appearance is light with the teal palette. Use the sun/moon button in the header to switch to dark mode.
 
 ## What you can do
 
@@ -19,15 +21,12 @@ English | [简体中文](README.zh-CN.md)
 
 ## Screenshots
 
-![Providers — edit providers and their models](docs/screenshots/providers.png)
-
-![Models — all models and the default model](docs/screenshots/models.png)
-
-![Model Roles — choose a model for each role](docs/screenshots/roles.png)
-
-![MCP — turn MCP servers on or off](docs/screenshots/mcp.png)
-
-![Settings — search and change omp options](docs/screenshots/settings.png)
+| Light | Dark |
+| --- | --- |
+| ![Providers — edit providers and models](docs/screenshots/providers-light.png) | ![Providers in dark mode](docs/screenshots/providers-dark.png) |
+| ![Models — all models and the default model](docs/screenshots/models-light.png) | ![Models in dark mode](docs/screenshots/models-dark.png) |
+| ![Model Roles — choose a model for each role](docs/screenshots/roles-light.png) | ![Model Roles in dark mode](docs/screenshots/roles-dark.png) |
+| ![MCP — turn MCP servers on or off](docs/screenshots/mcp-light.png) | ![MCP in dark mode](docs/screenshots/mcp-dark.png) |
 
 ## Install
 

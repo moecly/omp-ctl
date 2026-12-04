@@ -4,7 +4,9 @@
 
 [English](README.md) | 简体中文
 
-![总览](docs/screenshots/overview.png)
+![总览](docs/screenshots/overview-light.png)
+
+默认外观为浅色 + 青绿；用顶栏的太阳/月亮按钮切换深浅色。
 
 ## 功能
 
@@ -19,15 +21,12 @@
 
 ## 截图
 
-![服务商——编辑服务商和模型](docs/screenshots/providers.png)
-
-![模型——全部模型和默认模型](docs/screenshots/models.png)
-
-![模型角色——给每个角色选模型](docs/screenshots/roles.png)
-
-![MCP——打开或关闭 MCP 服务](docs/screenshots/mcp.png)
-
-![设置——搜索和修改 omp 选项](docs/screenshots/settings.png)
+| 浅色 | 深色 |
+| --- | --- |
+| ![服务商——编辑服务商和模型](docs/screenshots/providers-light.png) | ![深色模式下的服务商](docs/screenshots/providers-dark.png) |
+| ![模型——全部模型和默认模型](docs/screenshots/models-light.png) | ![深色模式下的模型](docs/screenshots/models-dark.png) |
+| ![模型角色——给每个角色选模型](docs/screenshots/roles-light.png) | ![深色模式下的模型角色](docs/screenshots/roles-dark.png) |
+| ![MCP——打开或关闭 MCP 服务](docs/screenshots/mcp-light.png) | ![深色模式下的 MCP](docs/screenshots/mcp-dark.png) |
 
 ## 安装
 
