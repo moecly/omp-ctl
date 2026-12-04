@@ -95,6 +95,8 @@ function ModelIdInput({
   const wrapRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const suppressFocus = useRef(false);
+  const arrowPress = useRef(false);
+  const { ripple: arrowRipple, rippleTarget: arrowRippleTarget } = useRipple();
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const [active, setActive] = useState(0);
@@ -129,6 +131,15 @@ function ModelIdInput({
     place();
     setOpen(true);
     onOpen();
+  };
+
+  const toggleArrow = () => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    openList();
+    wrapRef.current?.querySelector("input")?.focus({ preventScroll: true });
   };
 
   const pick = (id: string) => {
@@ -197,6 +208,9 @@ function ModelIdInput({
       <div ref={wrapRef} className="relative">
         <Input
           mono
+          role="combobox"
+          aria-expanded={open}
+          aria-haspopup="listbox"
           value={value}
           autoComplete="off"
           spellCheck={false}
@@ -208,16 +222,59 @@ function ModelIdInput({
           onFocus={() => {
             if (!suppressFocus.current) openList();
           }}
+          onMouseDown={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            arrowPress.current = e.clientX >= r.right - 36;
+            if (!arrowPress.current) return;
+            e.preventDefault();
+            if (open) {
+              setOpen(false);
+            } else {
+              openList();
+              e.currentTarget.focus({ preventScroll: true });
+            }
+          }}
           onClick={() => {
+            // Consume the click that follows an arrow mousedown. The mousedown
+            // already toggled; letting the click open the list again made the
+            // arrow reopen intermittently after closing.
+            if (arrowPress.current) {
+              arrowPress.current = false;
+              return;
+            }
             if (!open) openList();
           }}
           onKeyDown={onKeyDown}
         />
-        <ChevronDown
-          size={14}
-          strokeWidth={2.3}
           className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-fg-subtle)]"
-        />
+        <button
+          ref={arrowRippleTarget as React.Ref<HTMLButtonElement>}
+          type="button"
+          aria-label={open ? t.common.collapse : t.common.expand}
+          aria-expanded={open}
+          aria-haspopup="listbox"
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            arrowRipple(e);
+            e.preventDefault();
+            e.stopPropagation();
+            toggleArrow();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggleArrow();
+            }
+          }}
+          className="absolute right-1.5 top-1/2 isolate flex h-8 w-8 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full text-[var(--color-fg-subtle)] hover:bg-[var(--color-hover)]"
+        >
+          <ChevronDown
+            size={14}
+            strokeWidth={2.3}
+            aria-hidden
+            className={cn("transition-transform", open && "rotate-180")}
+          />
+        </button>
       </div>
       {open &&
         createPortal(
@@ -330,6 +387,7 @@ const ModelCard = memo(function ModelCard({
   isIdTaken: (id: string) => boolean;
   onOpenOptions: () => void;
 }) {
+  const { ripple, rippleTarget } = useRipple();
   return (
     <div
       data-open={open ? "true" : "false"}
@@ -347,7 +405,11 @@ const ModelCard = memo(function ModelCard({
         onClick={() => onToggle(i)}
         className="flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2 text-left"
       >
-        <span className="model-card__chevron flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
+        <span
+          ref={rippleTarget as React.Ref<HTMLSpanElement>}
+          onPointerDown={ripple}
+          className="model-card__chevron relative isolate flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full"
+        >
           <ChevronRight
             size={14}
             className={cn("transition-transform duration-[var(--dur-short)]", open && "rotate-90")}

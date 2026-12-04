@@ -121,7 +121,18 @@ interface FieldProps {
 
 export function Field({ label, hint, error, children }: FieldProps) {
   return (
-    <label className="flex flex-col gap-1.5">
+    <label
+      className="flex flex-col gap-1.5"
+      onClick={(e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest("button, input, textarea, select")) return;
+        // A label activates its first control for a click anywhere inside it.
+        // For a Select trigger that closes the menu on mousedown and reopens it
+        // on the forwarded click. Keep label focus for text inputs, but never
+        // forward a label click to a button.
+        if (e.currentTarget.querySelector("button")) e.preventDefault();
+      }}
+    >
       {label && (
         <span className="text-[12px] font-medium tracking-[0.01em] text-[var(--color-fg-muted)]">{label}</span>
       )}
@@ -188,6 +199,7 @@ export function Select({ className = "", children, value, onChange, disabled, ..
     }));
   const current = options.find((o) => o.value === String(value ?? ""));
   const anchor = useRef<HTMLButtonElement>(null);
+  const { ripple, rippleTarget } = useRipple();
   const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState({ left: 0, top: 0, width: 0 });
 
@@ -207,7 +219,10 @@ export function Select({ className = "", children, value, onChange, disabled, ..
   return (
     <>
       <button
-        ref={anchor}
+        ref={(el) => {
+          anchor.current = el;
+          rippleTarget.current = el;
+        }}
         type="button"
         role="combobox"
         aria-expanded={open}
@@ -216,10 +231,11 @@ export function Select({ className = "", children, value, onChange, disabled, ..
         onClick={toggle}
         className={cn(
           CONTROL_BASE,
-          "flex h-10 cursor-pointer items-center gap-2 px-3 text-left disabled:cursor-not-allowed",
+          "relative isolate flex h-10 cursor-pointer items-center gap-2 overflow-hidden px-3 text-left disabled:cursor-not-allowed",
           className,
         )}
         {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
+        onPointerDown={ripple}
       >
         <span className="min-w-0 flex-1 truncate">{current?.label ?? <span className="opacity-50">—</span>}</span>
         <ChevronDown size={16} strokeWidth={2.3} className={cn("shrink-0 transition-transform", open && "rotate-180")} />
