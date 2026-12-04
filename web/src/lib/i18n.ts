@@ -156,6 +156,10 @@ export interface Strings {
     idHint: string;
     deleteConfirm: string;
     renameHint: string;
+    modelIdRequired: string;
+    modelIdLoading: string;
+    modelIdEmpty: string;
+    modelIdProbeFailed: string;
   };
   models: {
     title: string;
@@ -169,6 +173,7 @@ export interface Strings {
     imageInput: string;
     thinkingLevel: string;
     id: string;
+    idHint: string;
     thinkingMode: string;
     thinkingEfforts: string;
     thinkingDefaultLevel: string;
@@ -501,6 +506,10 @@ const zh: Strings = {
     idHint: "仅限字母、数字、- 和 _",
     deleteConfirm: "确定删除服务商 {id} 及其全部模型？",
     renameHint: "修改 ID 会重命名服务商",
+    modelIdRequired: "第 {n} 个模型缺少 ID",
+    modelIdLoading: "正在探测可用模型…",
+    modelIdEmpty: "没有可添加的模型，可直接输入 ID",
+    modelIdProbeFailed: "探测失败，可直接输入 ID",
   },
   models: {
     title: "模型",
@@ -514,6 +523,7 @@ const zh: Strings = {
     imageInput: "图像输入",
     thinkingLevel: "思考等级",
     id: "模型 ID",
+    idHint: "上游模型名，如 gpt-4o；点击可从探测结果选择，也可直接输入",
     thinkingMode: "传输模式",
     thinkingEfforts: "支持的等级",
     thinkingDefaultLevel: "该模型默认等级",
@@ -861,6 +871,10 @@ const en: Strings = {
     idHint: "Letters, digits, - and _ only",
     deleteConfirm: "Delete provider {id} and all its models?",
     renameHint: "Changing the id renames the provider",
+    modelIdRequired: "Model {n} has no ID",
+    modelIdLoading: "Probing available models…",
+    modelIdEmpty: "No models to add; type an ID",
+    modelIdProbeFailed: "Probe failed; you can still type an ID",
   },
   models: {
     title: "Models",
@@ -874,6 +888,7 @@ const en: Strings = {
     imageInput: "Image input",
     thinkingLevel: "Thinking levels",
     id: "Model ID",
+    idHint: "Upstream model name, e.g. gpt-4o; click to pick from the probe results or type one",
     thinkingMode: "Transport mode",
     thinkingEfforts: "Supported levels",
     thinkingDefaultLevel: "Model default level",

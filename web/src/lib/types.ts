@@ -39,6 +39,8 @@ export interface ThinkingConfig {
 
 export interface ModelEntry {
   id: string;
+  /** Client-only row identity for the provider form; stripped before saving. */
+  clientKey?: string;
   name?: string;
   api?: string;
   baseUrl?: string;
