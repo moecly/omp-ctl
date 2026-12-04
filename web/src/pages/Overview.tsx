@@ -102,7 +102,7 @@ export function Overview() {
             className="flex items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-left hover:bg-[var(--color-hover)]"
           >
             <span className="text-[13px] text-[var(--color-fg-muted)]">{s.label}</span>
-            <span className="truncate text-[18px] font-semibold text-[var(--color-fg)]">{s.value}</span>
+            <span className="truncate text-[18px] font-medium text-[var(--color-fg)]">{s.value}</span>
           </button>
         ))}
       </div>

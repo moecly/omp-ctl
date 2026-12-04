@@ -350,7 +350,7 @@ function MenuPopup({
       role="listbox"
       tabIndex={-1}
       style={{ left, top, minWidth: Math.max(width, 168) }}
-      className="menu-in fixed z-[60] max-h-[320px] overscroll-contain overflow-y-auto rounded-[var(--radius-sm)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)] outline-none"
+      className="menu-in glass-strong fixed z-[60] max-h-[320px] overscroll-contain overflow-y-auto rounded-[var(--radius-md)] p-1.5 outline-none"
     >
       {items.map((item, i) => (
         <button
@@ -518,10 +518,10 @@ type BadgeTone = "neutral" | "ok" | "warn" | "danger" | "accent";
 
 const BADGE_TONE: Record<BadgeTone, string> = {
   neutral: "border-[var(--color-border-strong)] text-[var(--color-fg-muted)]",
-  ok: "border-transparent bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)]",
+  ok: "border-transparent bg-[color-mix(in_srgb,var(--m3-primary)_10%,transparent)] text-[var(--m3-primary)]",
   warn: "border-transparent bg-[var(--color-warning-soft)] text-[var(--color-warning)]",
   danger: "border-transparent bg-[var(--color-danger-soft)] text-[var(--color-danger)]",
-  accent: "border-transparent bg-[var(--color-accent-soft)] text-[var(--m3-on-primary-container)]",
+  accent: "border-transparent bg-[color-mix(in_srgb,var(--m3-primary)_12%,transparent)] text-[var(--m3-primary)]",
 };
 
 export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; children: ReactNode }) {
@@ -706,6 +706,66 @@ export function Tabs({
   );
 }
 
+/**
+ * Height-animated presence for expandable panels.
+ *
+ * `.collapsible` in app.css supplies the two-way 0fr <-> 1fr grid transition.
+ * Content stays mounted until the closing transition actually ends, and a
+ * reversal (rapid click) cancels the pending unmount instead of racing a fixed
+ * timeout; the double rAF gives the closed frame one paint before opening so the
+ * browser always has a value to transition from.
+ */
+export function Collapse({ open, children }: { open: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(open);
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      let second = 0;
+      const first = requestAnimationFrame(() => {
+        second = requestAnimationFrame(() => setShown(true));
+      });
+      return () => {
+        cancelAnimationFrame(first);
+        cancelAnimationFrame(second);
+      };
+    }
+
+    setShown(false);
+    const el = ref.current;
+    if (!el) {
+      setMounted(false);
+      return;
+    }
+
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      setMounted(false);
+    };
+    const onEnd = (e: TransitionEvent) => {
+      if (e.target === el && e.propertyName === "grid-template-rows") finish();
+    };
+    el.addEventListener("transitionend", onEnd);
+    // Fallback for reduced-motion / engines that skip the grid transition.
+    const fallback = window.setTimeout(finish, 520);
+    return () => {
+      el.removeEventListener("transitionend", onEnd);
+      window.clearTimeout(fallback);
+    };
+  }, [open]);
+
+  if (!mounted) return null;
+  return (
+    <div ref={ref} className={cn("collapsible", shown && "is-open")} aria-hidden={!open}>
+      <div>{children}</div>
+    </div>
+  );
+}
+
 export function KeyValue({ rows }: { rows: [string, ReactNode][] }) {
   return (
     <div className="grid grid-cols-[minmax(120px,auto)_1fr] gap-x-4 gap-y-2 text-[13px]">
@@ -754,7 +814,7 @@ export function Dialog({
         role="dialog"
         aria-modal
         className={cn(
-          "dialog-in flex max-h-[85vh] w-full flex-col overflow-hidden rounded-[var(--radius-xl)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]",
+          "glass-strong dialog-in flex max-h-[85vh] w-full flex-col overflow-hidden rounded-[var(--radius-xl)]",
           wide ? "max-w-[760px]" : "max-w-[480px]",
         )}
       >
@@ -834,7 +894,7 @@ export function ContextMenu({
     <div
       ref={ref}
       role="menu"
-      className="dialog-in fixed z-50 min-w-[168px] rounded-[var(--radius-md)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)]"
+      className="dialog-in glass-strong fixed z-50 min-w-[168px] rounded-[var(--radius-lg)] p-1.5"
       style={{ left: x, top: y }}
     >
       {items.map((item) => (

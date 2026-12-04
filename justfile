@@ -49,8 +49,14 @@ web-build:
 serve:
     cd web && bun run dev
 
-# Wayland 下 WebKit 渲染错乱，需禁用 DMABUF renderer 并走 X11。
+# 原生 Wayland + DMA-BUF：WebKitGTK 2.54 / niri 实测渲染正常，WebKitWebProcess 会打开
+# /dev/dri/renderD128 走 GPU。旧的 X11 + WEBKIT_DISABLE_DMABUF_RENDERER=1 会让整个
+# web 内容退回 CPU 光栅化（滚动掉帧），只保留为 `dev-x11` fallback。
 dev:
+    @if [ -n "$WAYLAND_DISPLAY" ]; then env -u WEBKIT_DISABLE_DMABUF_RENDERER GDK_BACKEND=wayland cargo tauri dev; else WEBKIT_DISABLE_DMABUF_RENDERER=1 GDK_BACKEND=x11 cargo tauri dev; fi
+
+# 强制 X11 + 软件渲染；仅在原生 Wayland 下 WebKit 出现渲染错乱时使用。
+dev-x11:
     WEBKIT_DISABLE_DMABUF_RENDERER=1 GDK_BACKEND=x11 cargo tauri dev
 
 # Build a release bundle.
