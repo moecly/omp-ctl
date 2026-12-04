@@ -9,7 +9,7 @@ Tauri 2 桌面 GUI，管理 omp 配置。`~/.omp-ctl/` 为唯一真实来源，
 web/                    React + TypeScript + Vite + Tailwind v4 前端（bun 管理依赖）
   src/
     styles/app.css      唯一样式入口：M3 token 层（@theme 映射 --m3-*）+ 字体 + 动效；palettes.css 由
-                        `bun run gen:palettes` 生成（scripts/gen-palettes.mjs，M3 tonal-spot 10 套配色）
+                        `bun run gen:palettes` 生成（web/scripts/gen-palettes.mjs；青绿为 Evilo 角色表，其余为 M3 tonal-spot）
     lib/                appearance（配色/字体）、settingLabels（设置项中文名）、settingDescriptions（406 条设置说明中文）、ipc（Tauri 命令封装，读经 queryCache 做 30s SWR 缓存）、types（后端 DTO）、modelMeta（API/思考等级
                         常量与 selector 拼接）、chord（KeyboardEvent → 组合键字符串）、router、i18n、prefs、toast、
                         hotkeys、format、cn（clsx+tailwind-merge）、scanRows（探测对话框行合并：上游在线 + 已配置但上游已移除）
@@ -56,8 +56,8 @@ packaging/aur/           AUR 包：每个包一个子目录（omp-ctl 源码构�
 * [`Result`] 别名必须带默认错误参数：`pub type Result<T, E = AppError>`（rule `rs-result-type`）。
 * 前端只用 `web/src/components/ui` 内原语，不引入新 UI 依赖；代码编辑用 `textarea` + 行号栏（`CodeEditor`），不用 CodeMirror。
 * 样式统一用 Tailwind v4 工具类；类名拼接一律走 `cn()`（`web/src/lib/cn.ts`），不手写模板字符串。
-* 一切视觉走 Material Design 3：`app.css` 只声明 token 与动效，配色来自 `palettes.css` 的 `--m3-*`（10 套 tonal-spot 方案），组件一律用 `var(--color-*)`／`var(--radius-*)`，不写 `dark:` 变体。主题 `dark`/`light`/`auto` 与配色、字体都存 localStorage，默认浅色 + 寒蝉半圆体；`auto` 跟随 `prefers-color-scheme`，语言默认跟随系统（`system_locale`）。配色与明暗切换都由 `reveal()`（`AppShell.tsx`）给出圆形的扩散过渡：先提交新配色，再从点击点扩散一层中性色圆盘并淡出。**不要**试图用 DOM 克隆做 MaskAnim 式擦除：`#root` 是 flex 子项，脱离文档后会塌成 0 高，克隆层是一张空白全屏遮罩，且移除回调不触发，会把窗口永久涂黑（已实测踩过）。View Transitions 同样不可用：此 WebKitGTK 声明 `startViewTransition` 却永不 resolve。`index.html` 的内联脚本先定一次配色与色调，避免首帧闪烁。
-* 明暗只有两态：`ThemePref = "dark" | "light"`，首次启动跟随系统（`hasThemeChoice()` 为假时由 `prefers-color-scheme` 决定），首次手动切换才落盘。配色只在 `AppShell` 的单个 `useEffect` 里 `applyPalette`，不要在 `setPalette`/`changeTheme` 里重复调用——两处写盘会让后一次 effect 用上一轮的派生 tone 覆盖刚切好的明暗。
+* 一切视觉走 Material Design 3：`app.css` 只声明 token 与动效，配色来自 `palettes.css` 的 `--m3-*`（10 套方案；青绿为 Evilo 角色表，其余为 M3 tonal-spot），组件一律用 `var(--color-*)`／`var(--radius-*)`，不写 `dark:` 变体。主题只有 `dark`/`light`，配色、字体和主题都存 localStorage；新安装默认浅色 + 青绿 + 寒蝉半圆体，语言默认跟随系统（`system_locale`）。配色与明暗切换都由 `reveal()`（`AppShell.tsx`）给出圆形的扩散过渡：先提交新配色，再从点击点扩散一层中性色圆盘并淡出。**不要**试图用 DOM 克隆做 MaskAnim 式擦除：`#root` 是 flex 子项，脱离文档后会塌成 0 高，克隆层是一张空白全屏遮罩，且移除回调不触发，把窗口永久涂黑（已实测踩过）。View Transitions 同样不可用：此 WebKitGTK 声明 `startViewTransition` 却永不 resolve。`index.html` 的内联脚本先定一次配色与色调，避免首帧闪烁。
+* 明暗只有两态：`ThemePref = "dark" | "light"`，没有存储值时 `loadThemePref()` 返回浅色；切换后写入 localStorage。配色只在 `AppShell` 的单个 `useEffect` 里 `applyPalette`，不要在 `setPalette`/`changeTheme` 里重复调用——两处写盘会让后一次 effect 用上一轮的派生 tone 覆盖刚切好的明暗。
 * 字体只有一条链路，别在别处再写 `font-family`：`app.css` 的 `--font-sans`（内置寒蝉半圆体 + 系统回退）、`--font-mono`（行内技术值——服务商 URL、模型 ID、路径、设置键、快捷键——**以 `var(--font-sans)` 开头**，跟随用户所选字体）与 `--font-code`（真正的等宽栈，只给代码编辑器）是唯一入口，`fontStack()`（`appearance.ts`）只在用户换字体时改写 `--font-sans`。`--font-mono`/`--font-code` 都必须带 CJK 尾部：路径 / JSON / 提示词正文这些区域混中文，裸 `monospace` 会把汉字丢给系统 CJK 字体（Windows 是微软雅黑），一句话里出现两种字形。`@font-face` 只能声明 `font-weight: 400`：字体本身只有 400 一个字面，写 `400 700` 会让 400–700 全部命中同一字面，Chromium 因此**不合成粗体**，`font-medium`/`font-semibold` 与正文像素级相同（实测 ink/bbox 完全一致）。
 * 内置字体是**全码位**子集（从上游 ChillRoundM v1.805 以 `--unicodes='*'` 生成，12,329 个码位，2.6 MB），不要再手工挑选"UI 需要的字"：旧子集少了 868 个码位（`×°±§©®™`、`‘’«»•‰`、`─│┌└`、`Ⅰ①②❶`、假名、希腊/西里尔），在 Windows 上逐字回退到 Segoe UI Symbol / 雅黑，而 Linux 回退到 Noto Sans CJK 观感接近，所以这个缺陷只在 Windows 显形。上游本身没有 `⎋ ⇥ ⌘ ↻`，这类符号一律换成文字（Esc / Tab / 平台修饰键）或 lucide 图标，不要指望字体补齐。
 * `⌘` 只允许出现在 macOS：快捷键提示用 `MOD_LABEL`（`lib/chord.ts`，macOS 为 `⌘`，其余为 `Ctrl`），硬写 `⌘K` 在 Windows 上既是错的信息也缺字形。
@@ -68,7 +68,7 @@ packaging/aur/           AUR 包：每个包一个子目录（omp-ctl 源码构�
 * 悬浮层（Dialog、菜单、命令面板）用 `.glass-strong`：色调渐变 + 细亮边 + 顶部内高光 + 柔光阴影；不要用 `backdrop-filter`（WebKitGTK 软件光栅化下大面板/滚动区域会明显卡顿），页面与展开的服务商表单保持实色。模型行用 `.model-card[data-open]` 表达展开色：只用扁平 tonal 填充 + 3px 内嵌强调条，不要给每行加渐变/阴影（30+ 行时滚动会掉帧）。
 * 列表行若要有完整圆角，行内不能铺满容器宽度：`overflow-x-auto` + 满宽 background 会把左右圆角切掉。行用 `px-3` 的内缩胶囊，容器给 `-mx-1 px-1` 留出裁切余量。
 * 可点击面必须带 M3 state layer：用 `useRipple()`（`web/src/lib/ripple.ts`）返回的 `ripple` + `rippleTarget`，宿主自己 `relative isolate overflow-hidden`，波纹才能被自身圆角裁住。只给大容器加、不给行内小控件加会看起来像没实现。
-* 默认配色是青绿（`DEFAULT_PALETTE = "teal"`）；改默认值要同时改 `scripts/gen-palettes.mjs`、`palettes.ts`、`index.html` 内联脚本三处。
+* 默认配色是青绿（`DEFAULT_PALETTE = "teal"`）；配色定义在 `web/scripts/gen-palettes.mjs`，`index.html` 内联脚本的默认值必须一致。青绿使用 Evilo 的显式明暗角色表，其余配色由 M3 tonal-spot 生成。
 * 主题揭示的克隆层必须冻结：`.theme-mask *` 关闭所有 animation/transition，否则入场动画会在冻结帧里重放，观感等同页面刷新。
 * 每个页面最外层必须用 `PageContainer`（`{title, description?, actions?, children}`）；列表用全宽 `divide-y` 或 `<table>`，不叠 Card。
 * `web/src/lib/ipc.ts` 的参数名必须与 Rust `#[tauri::command]` 参数名逐字一致（如 `oldId`/`newId`）。

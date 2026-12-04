@@ -26,25 +26,12 @@
  */
 @theme {
   /*
-   * Container roles, in M3's own order.
-   *
-   * `surface-container-low` sat at 1.05:1 against `surface` on the tonal-spot
-   * palettes, so every card dissolved into the page and the whole UI read as
-   * one flat grey field. Containers that are meant to be *distinct* (cards,
-   * dialogs, menus) take `surface-container-lowest` — the step away from the
-   * page's surface — and the page itself stays at `surface`.
+   * The page is `background`; cards and inputs sit on `surface`, which is white
+   * on the light teal palette and #131b19 on dark. Containers provide the next
+   * neutral steps for hover, active and nested surfaces.
    */
-  /*
-   * Container roles, in M3's own order.
-   *
-   * The page is `surface`. A floating card takes one step *toward* the viewer,
-   * which in M3's tonal system means a lower container index, not a darker
-   * tint: `surface-container-lowest` is the raised step on light palettes and
-   * the recessed one on dark. Using `container-low` for cards earlier put them
-   * 1.05:1 from the page, so cards and page merged into one grey field.
-   */
-  --color-bg: var(--m3-surface);
-  --color-surface: var(--m3-surface-container-lowest);
+  --color-bg: var(--m3-background);
+  --color-surface: var(--m3-surface);
   --color-surface-2: var(--m3-surface-container);
   --color-hover: var(--m3-surface-container-high);
   --color-active: var(--m3-surface-container-highest);

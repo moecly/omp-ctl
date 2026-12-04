@@ -2,7 +2,6 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react
 
 import { AppContext, type Theme, type ThemePref } from "../../hooks/useApp";
 import {
-  hasThemeChoice,
   loadLocale,
   loadSidebar,
   loadThemePref,
@@ -98,12 +97,6 @@ export function AppShell({ children }: { children: (route: Route) => ReactNode }
   const [systemLocale, setSystemLocale] = useState<Locale | null>(null);
   const [localePinned, setLocalePinned] = useState(() => loadLocale() !== null);
   const [themePref, setThemePref] = useState<ThemePref>(() => loadThemePref());
-  // Until the user toggles, the OS wins. `systemLight` still drives the tone so
-  // a day/night change applies live instead of freezing the first value.
-  const [pinned, setPinned] = useState(() => hasThemeChoice());
-  const [systemLight, setSystemLight] = useState(
-    () => window.matchMedia("(prefers-color-scheme: light)").matches,
-  );
   const [route, setRoute] = useState(getRoute());
   const [collapsed, setCollapsed] = useState(() => loadSidebar());
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -112,18 +105,10 @@ export function AppShell({ children }: { children: (route: Route) => ReactNode }
 
   const t = useMemo(() => strings(locale), [locale]);
 
-  // Single source of truth for the applied tone. `pinned` gates it, so a toggle
-  // takes effect on the very next render and nothing later re-derives it.
-  const theme: Theme = pinned ? (themePref === "dark" ? "dark" : "light") : systemLight ? "light" : "dark";
+  // The stored choice is the single source of truth; a fresh install is light.
+  const theme: Theme = themePref;
 
   useEffect(() => subscribe(setRoute), []);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: light)");
-    const onChange = (e: MediaQueryListEvent) => setSystemLight(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
 
   /*
    * The only place the palette is painted.
@@ -212,20 +197,15 @@ export function AppShell({ children }: { children: (route: Route) => ReactNode }
    */
   const changeTheme = useCallback(
     (next: ThemePref, origin?: { x: number; y: number }) => {
-      if (pinned && next === themePref) return;
+      if (next === themePref) return;
       const x = origin?.x ?? window.innerWidth - 40;
       const y = origin?.y ?? 28;
       const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
       // Painted by the palette effect; this only changes state, so the switch
       // happens on one render with no manual re-apply to fight it.
-      reveal(x, y, radius, () => {
-        // Both halves of the derived tone change together: the pin makes the
-        // preference authoritative, the pref is the value itself.
-        setPinned(true);
-        setThemePref(next);
-      });
+      reveal(x, y, radius, () => setThemePref(next));
     },
-    [palette, themePref, pinned],
+    [themePref],
   );
 
   const setLocale = useCallback((l: Locale) => {

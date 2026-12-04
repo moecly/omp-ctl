@@ -26,11 +26,8 @@
       (function () {
         try {
           var root = document.documentElement;
-          var pref = localStorage.getItem("omp-ctl.theme");
-          var light = window.matchMedia("(prefers-color-scheme: light)").matches;
-          // Two states only. With no stored choice the OS decides, which is what
-          // first launch should do; the first explicit toggle pins the result.
-          var dark = pref === "dark" ? true : pref === "light" ? false : !light;
+          // A fresh install starts light; only an explicit dark choice changes it.
+          var dark = localStorage.getItem("omp-ctl.theme") === "dark";
           root.dataset.tone = dark ? "dark" : "light";
           root.dataset.theme = dark ? "dark" : "light";
           root.dataset.palette = localStorage.getItem("omp-ctl.palette") || "teal";
