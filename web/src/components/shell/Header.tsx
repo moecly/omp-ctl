@@ -73,7 +73,7 @@ export function Header({ route, onOpenPalette }: { route: Route; onOpenPalette: 
             <Globe size={16} strokeWidth={2} />
           </IconButton>
           {localeMenu && (
-            <div className="dialog-in absolute right-0 top-11 z-50 min-w-[180px] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1 shadow-[var(--shadow-md)]">
+            <div className="dialog-in glass-strong absolute right-0 top-11 z-50 min-w-[180px] rounded-[var(--radius-lg)] p-1.5">
               {LOCALES.map((l) => (
                 <button
                   key={l}
@@ -122,7 +122,7 @@ export function Header({ route, onOpenPalette }: { route: Route; onOpenPalette: 
             <ChevronDown size={13} />
           </button>
           {paletteMenu && (
-            <div className="dialog-in absolute right-0 top-11 z-50 w-[248px] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-md)]">
+            <div className="dialog-in glass-strong absolute right-0 top-11 z-50 w-[248px] rounded-[var(--radius-lg)] p-1.5">
               <div className="flex items-center gap-1.5 px-2 py-1.5 text-[11px] uppercase tracking-wide text-[var(--color-fg-subtle)]">
                 <PaletteIcon size={12} />
                 {t.shell.palette}

@@ -64,7 +64,8 @@ packaging/aur/           AUR 包：每个包一个子目录（omp-ctl 源码构�
 * 图标统一由 `svg.lucide` 的 `stroke-width`/圆角衔接覆盖，不在调用处逐个调线宽。
 * 输入类控件用**描边式**（`CONTROL_BASE`）：`--color-surface-2` 与页面底色只差 1.11:1，填充式在本项目的 tonal-spot 配色下不可见；边界必须靠 `--color-border-strong` 的实线画出（实测 5.83:1）。不要改回填充式或只靠色阶区分。
 * 全局 `button/a/input/...` 的 transition 只允许合成属性（background-color/color/transform/opacity）。此前包含 `box-shadow` 与 `border-color`，两者逐帧触发重绘；展开的服务商表单里有 80+ 控件，滚动时是成百个重绘目标。
-* 高度动画（`.collapsible` 的 `grid-template-rows: 0fr→1fr`）必须 `animation-fill-mode: backwards`，且基类不能写成 `1fr`——否则首帧已是终态，高度不会动，只剩透明度在变。
+* 展开/收缩统一用 `<Collapse>`（`components/ui`；关闭时保留内容到过渡结束后再卸载）+ `.collapsible` 的 `grid-template-rows: 0fr ↔ 1fr` 过渡；不要直接按布尔值条件挂载，否则只有展开有高度动画、收缩会瞬间跳。
+* 悬浮层（Dialog、菜单、命令面板）用 `.glass-strong`：色调渐变 + 细亮边 + 顶部内高光 + 柔光阴影；不要用 `backdrop-filter`（WebKitGTK 软件光栅化下大面板/滚动区域会明显卡顿），页面与展开的服务商表单保持实色。模型行用 `.model-card[data-open]` 表达展开色：只用扁平 tonal 填充 + 3px 内嵌强调条，不要给每行加渐变/阴影（30+ 行时滚动会掉帧）。
 * 列表行若要有完整圆角，行内不能铺满容器宽度：`overflow-x-auto` + 满宽 background 会把左右圆角切掉。行用 `px-3` 的内缩胶囊，容器给 `-mx-1 px-1` 留出裁切余量。
 * 可点击面必须带 M3 state layer：用 `useRipple()`（`web/src/lib/ripple.ts`）返回的 `ripple` + `rippleTarget`，宿主自己 `relative isolate overflow-hidden`，波纹才能被自身圆角裁住。只给大容器加、不给行内小控件加会看起来像没实现。
 * 默认配色是青绿（`DEFAULT_PALETTE = "teal"`）；改默认值要同时改 `scripts/gen-palettes.mjs`、`palettes.ts`、`index.html` 内联脚本三处。
@@ -95,14 +96,15 @@ just web-install # cd web && bun install
 just web-check  # 前端类型检查（tsc --noEmit）
 just web-build  # 构建前端到 dist/
 just serve      # 单独在 1420 端口跑 Vite（仅调试前端时用）
-just dev        # 启动 Tauri 窗口（beforeDevCommand 自动拉起 Vite）
+just dev        # 启动 Tauri 窗口（Wayland 下原生 Wayland + DMA-BUF/GPU；beforeDevCommand 自动拉起 Vite）
+just dev-x11    # 强制 X11 + 软件渲染；仅用于 Wayland 下 WebKit 渲染异常时
 just check-rust # cargo check
 just build      # cargo tauri build（全默认包）；Release CI 按平台传 --bundles（linux deb,rpm / win nsis,msi / mac app,dmg）
 just fmt-rust   # cargo fmt
 packaging/aur/publish.sh v0.6.0  # 生成 .SRCINFO 并把 PKGBUILD 推到 AUR（用 ~/.ssh/aur，makepkg 拒绝 root）；第二参数 pkgrel，第三起为包名（默认全部）
 ```
 
-`just dev` 已由 `beforeDevCommand` 自动启动 Vite，无需另开 `just serve`。
+`just dev` 已由 `beforeDevCommand` 自动启动 Vite，无需另开 `just serve`。Wayland 会话下它使用原生 Wayland 与 WebKit DMA-BUF（WebKitWebProcess 打开 `/dev/dri/renderD128`，走 GPU）；旧命令 `WEBKIT_DISABLE_DMABUF_RENDERER=1 GDK_BACKEND=x11` 会让整个 web 内容退回 CPU 光栅化，只在原生 Wayland 出错时用 `just dev-x11`。
 
 ## 测试要求
 

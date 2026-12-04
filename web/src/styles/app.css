@@ -110,6 +110,7 @@
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.16);
   --shadow-md: 0 1px 3px rgb(0 0 0 / 0.18), 0 4px 8px -2px rgb(0 0 0 / 0.14);
   --shadow-lg: 0 2px 6px rgb(0 0 0 / 0.2), 0 12px 24px -6px rgb(0 0 0 / 0.18);
+  --shadow-float: 0 28px 70px -30px rgb(0 0 0 / 0.4), 0 6px 18px -8px rgb(0 0 0 / 0.18);
 
   /*
    * M3 motion. The emphasised curves span the full range (0.2/0/0/1 is the
@@ -128,10 +129,19 @@
 @layer base {
   :root {
     color-scheme: light;
+    --glass-shine: rgb(255 255 255 / 0.62);
+    --glass-edge: rgb(255 255 255 / 0.55);
+    --glass-strong-top: color-mix(in srgb, var(--m3-surface-container-lowest) 96%, transparent);
+    --glass-strong-bottom: color-mix(in srgb, var(--m3-surface-container-low) 92%, transparent);
   }
 
   :root[data-tone="dark"] {
     color-scheme: dark;
+    --glass-shine: rgb(255 255 255 / 0.1);
+    --glass-edge: rgb(255 255 255 / 0.08);
+    --glass-strong-top: color-mix(in srgb, var(--m3-surface-container-highest) 94%, transparent);
+    --glass-strong-bottom: color-mix(in srgb, var(--m3-surface-container-high) 92%, transparent);
+    --shadow-float: 0 30px 80px -30px rgb(0 0 0 / 0.65), 0 8px 24px -8px rgb(0 0 0 / 0.35);
   }
 
   *,
@@ -219,6 +229,68 @@
       transform var(--dur-short) var(--ease-standard),
       opacity var(--dur-short) var(--ease-standard);
   }
+}
+
+/*
+ * Elevated floating surfaces (dialogs, menus, command palette).
+ *
+ * A tonal gradient, a light hairline, a top inset shine and a layered shadow
+ * give these surfaces depth without `backdrop-filter`: blurring a large or
+ * scrolling region is CPU-bound on WebKitGTK and made the whole window stutter.
+ * The page itself and the provider form stay solid, so lists keep their speed.
+ */
+.glass-strong {
+  background: linear-gradient(155deg, var(--glass-strong-top), var(--glass-strong-bottom) 65%);
+  border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 58%, var(--glass-edge));
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    var(--shadow-float);
+}
+
+/*
+ * Model rows inside the provider form.
+ *
+ * Flat tonal fills only: this page renders one row per configured model (the
+ * user's providers hold 30+), and a gradient + inset highlight on every row
+ * made scrolling visibly drop frames under WebKitGTK. The open state is a very
+ * low-primary tint plus a 3px inset accent rail, which reads clearly without
+ * darkening the whole card.
+ */
+.model-card {
+  background-color: var(--m3-surface-container-low);
+  contain: layout paint;
+  border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 65%, transparent);
+  transition:
+    background-color var(--dur-short) var(--ease-standard),
+    border-color var(--dur-short) var(--ease-standard);
+}
+
+.model-card:hover {
+  background-color: var(--m3-surface-container);
+  border-color: color-mix(in srgb, var(--m3-outline) 45%, var(--m3-outline-variant));
+}
+
+.model-card[data-open="true"] {
+  background-color: color-mix(in srgb, var(--m3-primary) 3%, var(--m3-surface-container-low));
+  border-color: color-mix(in srgb, var(--m3-primary) 22%, var(--m3-outline-variant));
+  box-shadow: inset 3px 0 0 var(--m3-primary);
+}
+
+.model-card__chevron {
+  background: var(--m3-surface-container);
+  color: var(--color-fg-subtle);
+  transition:
+    background-color var(--dur-short) var(--ease-standard),
+    color var(--dur-short) var(--ease-standard);
+}
+
+.model-card[data-open="true"] .model-card__chevron {
+  background: color-mix(in srgb, var(--m3-primary) 10%, transparent);
+  color: var(--m3-primary);
+}
+
+.model-card__body {
+  border-top: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
 }
 
 /*
@@ -312,30 +384,30 @@
 }
 
 /*
- * Expanded detail under a list row.
+ * Height-animated presence, driven by the <Collapse> primitive.
  *
- * Four container animations were measured on a 9-model provider (430 nodes in
- * the panel), sampling frame times across the open:
- *
- *   grid-template-rows 0fr->1fr   med 20ms  p90 34ms  spike 54ms   9 long frames
- *   clip-path inset reveal        med 22ms  p90 32ms  spike 39ms  13 long frames
- *   opacity only                  med 19ms  p90 24ms  spike 38ms   6 long frames
- *
- * Both geometric animations re-laid-out or re-rasterised the whole subtree per
- * frame on this renderer. Opacity is compositor-only, so it is the cheap one
- * that still reads as the panel appearing.
+ * A transition (not a one-shot keyframe) is used so the same element animates
+ * both opening and closing; the primitive keeps it mounted until the closing
+ * transition ends. `grid-template-rows: 0fr <-> 1fr` moves the content below
+ * with the panel instead of only fading it.
  */
-@keyframes collapse-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--dur-medium) cubic-bezier(0.4, 0, 0.2, 1),
+    opacity var(--dur-medium) cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.collapsible {
-  animation: collapse-in var(--dur-short) var(--ease-standard);
+.collapsible.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.collapsible > * {
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* Menu surface: M3 grow-from-anchor, short enough to feel immediate. */
@@ -437,6 +509,10 @@
   .toast-out,
   .menu-in {
     animation: none;
+  }
+
+  .collapsible {
+    transition: none;
   }
 
   .theme-disc {

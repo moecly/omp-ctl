@@ -19,7 +19,7 @@ export function PageContainer({
       <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-6 px-6 py-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           <div className="min-w-0">
-            <h1 className="text-[26px] font-medium leading-tight tracking-[-0.015em] text-[var(--color-fg)]">
+            <h1 className="text-[28px] font-medium leading-tight tracking-[-0.02em] text-[var(--color-fg)]">
               {title}
             </h1>
             {description && (

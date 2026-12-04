@@ -77,7 +77,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       <div
         role="dialog"
         aria-modal
-        className="flex max-h-[70vh] w-full max-w-[560px] flex-col overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]"
+        className="glass-strong flex max-h-[70vh] w-full max-w-[560px] flex-col overflow-hidden rounded-[var(--radius-xl)]"
       >
         <div className="border-b border-[var(--color-border)] p-3">
           <Input

@@ -32,6 +32,7 @@ import {
   Badge,
   Button,
   Checkbox,
+  Collapse,
   ConfirmDialog,
   Dialog,
   EmptyState,
@@ -228,7 +229,7 @@ function ModelIdInput({
               top: placement.top,
               width: placement.width,
             }}
-            className="menu-in fixed z-[60] max-h-[300px] overscroll-contain overflow-y-auto rounded-[var(--radius-sm)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)]"
+            className="menu-in glass-strong fixed z-[60] max-h-[300px] overscroll-contain overflow-y-auto rounded-[var(--radius-md)] p-1.5"
           >
             {loading && (
               <div className="flex items-center gap-2 px-3 py-2 text-[12px] text-[var(--color-fg-muted)]">
@@ -331,10 +332,8 @@ const ModelCard = memo(function ModelCard({
 }) {
   return (
     <div
-      className={cn(
-        "flex flex-col rounded-[var(--radius-md)] border bg-[var(--color-surface-2)] transition-colors duration-[var(--dur-short)]",
-        open ? "border-[var(--color-border-strong)]" : "border-[var(--color-border)]",
-      )}
+      data-open={open ? "true" : "false"}
+      className="model-card flex flex-col rounded-[var(--radius-md)]"
     >
       {/*
        * Collapsed by default. A provider can hold nine models; rendering every
@@ -348,13 +347,12 @@ const ModelCard = memo(function ModelCard({
         onClick={() => onToggle(i)}
         className="flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2 text-left"
       >
-        <ChevronRight
-          size={14}
-          className={cn(
-            "shrink-0 text-[var(--color-fg-subtle)] transition-transform duration-[var(--dur-short)]",
-            open && "rotate-90",
-          )}
-        />
+        <span className="model-card__chevron flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
+          <ChevronRight
+            size={14}
+            className={cn("transition-transform duration-[var(--dur-short)]", open && "rotate-90")}
+          />
+        </span>
         <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-[var(--color-fg)]" title={m.id}>
           {m.id || "—"}
         </span>
@@ -369,8 +367,8 @@ const ModelCard = memo(function ModelCard({
         </span>
       </button>
 
-      {open && (
-      <div className="flex flex-col gap-3 px-3 pb-3">
+      <Collapse open={open}>
+      <div className="model-card__body flex flex-col gap-3 px-3 pb-3 pt-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <Field label={t.models.id} hint={t.models.idHint}>
           <ModelIdInput
@@ -451,7 +449,7 @@ const ModelCard = memo(function ModelCard({
         </IconButton>
       </div>
       </div>
-      )}
+      </Collapse>
     </div>
   );
 });
@@ -539,10 +537,12 @@ export function Providers({ param }: { param?: string }) {
                     // The detail card renders below the row; without this it
                     // opens off-screen at the bottom of the list.
                     const row = e.currentTarget;
-                    requestAnimationFrame(() => {
+                    // The Collapse mounts the panel an effect frame after the
+                    // click; wait one tick before looking it up for the scroll.
+                    window.setTimeout(() => {
                       const panel = row.parentElement?.querySelector(":scope > .collapsible");
-                      panel?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-                    });
+                      panel?.scrollIntoView({ block: "nearest", behavior: "auto" });
+                    }, 60);
                   }}
                   onPointerDown={ripple}
                   ref={rippleTarget as React.Ref<HTMLDivElement>}
@@ -583,32 +583,26 @@ export function Providers({ param }: { param?: string }) {
                     </div>
                   </div>
                 </div>
-                {isOpen && editing && (
-                  <div className="collapsible">
-                    <div>
-                      {/*
-                       * A real card: inset from the list edge, its own border and
-                       * a raised surface. Previously it was a borderless block
-                       * flush with the container, so the form read as page
-                       * content with no margin at all.
-                       */}
-                      <div className="mb-3 ml-3 mr-3 mt-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-md)]">
-                        <ProviderForm
-                          provider={editing}
-                          originalId={originalId}
-                          onClose={() => {
-                            setExpanded(null);
-                            setEditing(null);
-                          }}
-                          onSaved={() => {
-                            setExpanded(null);
-                            setEditing(null);
-                            list.reload();
-                          }}
-                        />
-                      </div>
+                {editing && originalId === p.id && (
+                  <Collapse open={isOpen}>
+                    {/*
+                     * A real card: inset from the list edge, its own border and
+                     * a raised surface. Previously it was a borderless block
+                     * flush with the container, so the form read as page
+                     * content with no margin at all.
+                     */}
+                    <div className="mb-3 ml-3 mr-3 mt-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-md)]">
+                      <ProviderForm
+                        provider={editing}
+                        originalId={originalId}
+                        onClose={() => setExpanded(null)}
+                        onSaved={() => {
+                          setExpanded(null);
+                          list.reload();
+                        }}
+                      />
                     </div>
-                  </div>
+                  </Collapse>
                 )}
               </div>
             );
