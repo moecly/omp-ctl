@@ -320,19 +320,27 @@ function MenuPopup({
     // `preventScroll`: focusing a fixed menu can otherwise scroll the page or
     // the dialog that owns it out from under the pointer.
     ref.current?.focus({ preventScroll: true });
-    // Viewport coordinates go stale as soon as anything scrolls or resizes, so
-    // the menu closes instead of drifting away from its trigger. Attached one
-    // frame late: focusing the menu can itself scroll it into view.
+    // Viewport coordinates go stale as soon as anything outside the menu
+    // scrolls or the window resizes, so the menu closes instead of drifting
+    // away from its trigger. Scrolling the menu's own option list is not that:
+    // capture would otherwise close the menu on the first wheel tick, making
+    // long lists impossible to scroll. Attached one frame late: focusing the
+    // menu can itself scroll it into view.
+    const onScroll = (e: Event) => {
+      const target = e.target as Node | null;
+      if (target && ref.current?.contains(target)) return;
+      onClose();
+    };
     const frame = requestAnimationFrame(() => {
       window.addEventListener("resize", onClose);
-      window.addEventListener("scroll", onClose, true);
+      window.addEventListener("scroll", onScroll, true);
     });
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onClose);
-      window.removeEventListener("scroll", onClose, true);
+      window.removeEventListener("scroll", onScroll, true);
     };
   }, [anchor, items, active, onSelect, onClose]);
 
@@ -342,7 +350,7 @@ function MenuPopup({
       role="listbox"
       tabIndex={-1}
       style={{ left, top, minWidth: Math.max(width, 168) }}
-      className="menu-in fixed z-[60] max-h-[320px] overflow-y-auto rounded-[var(--radius-sm)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)] outline-none"
+      className="menu-in fixed z-[60] max-h-[320px] overscroll-contain overflow-y-auto rounded-[var(--radius-sm)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)] outline-none"
     >
       {items.map((item, i) => (
         <button
@@ -871,7 +879,7 @@ export function CodeEditor({
   }, [scrollTop]);
 
   return (
-    <div className="flex overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-2)] font-mono text-[var(--text-sm)] leading-[1.7]">
+    <div className="flex overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-2)] font-code text-[var(--text-sm)] leading-[1.7]">
       <div
         ref={gutterRef}
         className="w-11 shrink-0 select-none overflow-hidden border-r border-[var(--color-border)] pr-3 pt-2.5 text-right text-[var(--color-fg-subtle)]"
