@@ -75,13 +75,20 @@
   --radius-xl: 28px;
 
   /*
-   * `--font-mono` ends with `--font-sans` rather than `monospace`: every
-   * monospace surface here also holds CJK (paths, JSON, prompt bodies), and a
-   * bare `monospace` sends those glyphs to the OS CJK font — Microsoft YaHei on
-   * Windows — which reads as a different typeface mid-sentence.
+   * Inline technical values (provider IDs, URLs, model IDs, paths, keys,
+   * shortcuts) are labelled `font-mono` at their call sites, but they are still
+   * prose in the user's chosen typeface: the configured family leads so those
+   * values render in the same font as the rest of the UI. True monospace is
+   * `--font-code`, used only by the code editor.
+   *
+   * Both stacks still end with `--font-sans`/the system CJK faces because these
+   * surfaces mix CJK: a bare `monospace` sends those glyphs to the OS CJK font
+   * (Microsoft YaHei on Windows), which reads as a different typeface
+   * mid-sentence.
    */
   --font-sans: "ChillRoundM", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", var(--font-sans), monospace;
+  --font-mono: var(--font-sans), "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-code: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", var(--font-sans), monospace;
 
   --text-xs: 11px;
   --text-sm: 12px;
