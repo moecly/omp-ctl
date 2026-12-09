@@ -168,7 +168,10 @@ impl Provider {
                 .and_then(|v| v.as_str())
                 .unwrap_or_default()
                 .to_string(),
-            auth_none: m.get("authNone").and_then(|v| v.as_bool()).unwrap_or(false),
+            // omp reads `auth: none`; `authNone` is the key older omp-ctl versions wrote and
+            // omp ignores, which makes a keyless provider invalidate the whole models.yml.
+            auth_none: m.get("auth").and_then(|v| v.as_str()) == Some("none")
+                || m.get("authNone").and_then(|v| v.as_bool()).unwrap_or(false),
             disable_strict_tools: m
                 .get("disableStrictTools")
                 .and_then(|v| v.as_bool())
@@ -185,11 +188,15 @@ impl Provider {
 
         m.insert("baseUrl".into(), json!(self.base_url));
         set_or_remove(&mut m, "api", opt(self.api.trim()));
+        m.remove("authNone");
         if self.auth_none {
-            m.insert("authNone".into(), json!(true));
+            m.insert("auth".into(), json!("none"));
             m.remove("apiKey");
         } else {
-            m.remove("authNone");
+            // `oauth` changes request shaping and is not editable in the UI; leave it alone.
+            if m.get("auth").and_then(|v| v.as_str()) != Some("oauth") {
+                m.remove("auth");
+            }
             set_or_remove(&mut m, "apiKey", opt(self.api_key.trim()));
         }
         set_bool(&mut m, "disableStrictTools", self.disable_strict_tools);

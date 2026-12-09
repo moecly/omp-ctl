@@ -177,3 +177,50 @@ fn max_levels_merge_into_reasoning_models_only() {
 
     assert!(p.models[2].thinking.is_none());
 }
+
+#[test]
+fn keyless_provider_writes_omp_auth_none() {
+    let mut p = provider_sample();
+    p.api_key.clear();
+    p.auth_none = true;
+    let v = p.to_value().unwrap();
+    assert_eq!(v.get("auth"), Some(&json!("none")));
+    assert!(v.get("authNone").is_none());
+    assert!(v.get("apiKey").is_none());
+
+    assert!(Provider::from_value("axon", &v).auth_none);
+}
+
+#[test]
+fn legacy_authnone_is_migrated_on_write() {
+    let raw = json!({ "baseUrl": "https://example.com", "authNone": true });
+    let p = Provider::from_value("legacy", &raw);
+    assert!(p.auth_none);
+    let v = p.to_value().unwrap();
+    assert_eq!(v.get("auth"), Some(&json!("none")));
+    assert!(v.get("authNone").is_none());
+}
+
+#[test]
+fn oauth_shaping_is_preserved() {
+    let raw = json!({ "baseUrl": "https://example.com", "auth": "oauth" });
+    let p = Provider::from_value("oauth", &raw);
+    assert!(!p.auth_none);
+    let v = p.to_value().unwrap();
+    assert_eq!(v.get("auth"), Some(&json!("oauth")));
+}
+
+#[test]
+fn api_key_mode_drops_auth_none_from_raw() {
+    let raw = json!({ "baseUrl": "https://example.com", "auth": "none", "apiKey": "sk-new" });
+    let p = Provider::from_value("switched", &raw);
+    assert!(p.auth_none);
+    let mut p = Provider {
+        auth_none: false,
+        ..p
+    };
+    p.api_key = "sk-new".into();
+    let v = p.to_value().unwrap();
+    assert!(v.get("auth").is_none());
+    assert_eq!(v.get("apiKey"), Some(&json!("sk-new")));
+}
