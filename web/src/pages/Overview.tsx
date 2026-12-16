@@ -72,7 +72,6 @@ export function Overview() {
   return (
     <PageContainer
       title={t.overview.title}
-      description={data.info.agent}
       actions={
         <Button variant="ghost" size="sm" onClick={reload}>
           <RotateCcw size={14} />
