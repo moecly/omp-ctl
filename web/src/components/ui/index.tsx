@@ -102,7 +102,7 @@ export function IconButton({ active, label, className = "", children, ...rest }:
         "transition-[background-color,color,transform] duration-[var(--dur-short)]",
         "hover:bg-[color-mix(in_srgb,var(--color-fg)_8%,transparent)] hover:text-[var(--color-fg)]",
         "active:scale-[0.94] disabled:pointer-events-none disabled:opacity-40",
-        active && "bg-[var(--color-active)] text-[var(--color-fg)]",
+        active && "bg-[var(--color-accent-soft)] text-[var(--m3-on-primary-container)]",
         className,
       )}
       {...rest}
@@ -366,7 +366,7 @@ function MenuPopup({
       role="listbox"
       tabIndex={-1}
       style={{ left, top, minWidth: Math.max(width, 168) }}
-      className="menu-in glass-strong fixed z-[60] max-h-[320px] overscroll-contain overflow-y-auto rounded-[var(--radius-md)] p-1.5 outline-none"
+      className="menu-in glass-strong fixed z-[60] max-h-[320px] overscroll-contain overflow-y-auto rounded-[var(--radius-md)] p-2 outline-none"
     >
       {items.map((item, i) => (
         <button
@@ -381,7 +381,7 @@ function MenuPopup({
             "flex w-full items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[13px] transition-colors duration-[var(--dur-short)]",
             item.disabled && "cursor-not-allowed opacity-40",
             i === active && !item.disabled && "bg-[var(--color-hover)]",
-            item.selected ? "text-[var(--color-fg)]" : "text-[var(--color-fg-muted)]",
+            item.selected ? "text-[var(--color-accent)]" : "text-[var(--color-fg-muted)]",
           )}
         >
           <span className="flex w-4 shrink-0 justify-center">
@@ -643,7 +643,7 @@ export function Card({
   children: ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-[var(--radius-lg)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)]">
+    <section className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)]">
       {(title || actions) && (
         <div className="flex items-start justify-between gap-3 px-5 py-4">
           <div className="min-w-0">
@@ -707,13 +707,13 @@ export function Tabs({
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
             className={cn(
-              "relative px-3 py-2.5 text-[13px] font-medium transition-colors duration-[var(--dur-short)]",
+              "relative rounded-t-[var(--radius-sm)] px-3 py-2.5 text-[13px] font-medium transition-colors duration-[var(--dur-short)]",
               isActive ? "text-[var(--color-accent)]" : "text-[var(--color-fg-muted)] hover:text-[var(--color-fg)]",
             )}
           >
             {tab.label}
             {isActive && (
-              <span className="absolute inset-x-2 -bottom-px h-[3px] rounded-t-full bg-[var(--color-accent)]" />
+              <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t-full bg-[var(--color-accent)]" />
             )}
           </button>
         );

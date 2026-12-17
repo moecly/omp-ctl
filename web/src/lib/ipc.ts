@@ -33,6 +33,7 @@ const get = <T>(key: string, fn: () => Promise<T>) => cachedInvoke(key, fn, TTL)
 
 export const ipc = {
   getDirs: () => get("dirs", () => invoke<DirInfo>("get_dirs")),
+  nativeViewTransitions: () => invoke<boolean>("native_view_transitions"),
 
   listProviders: () => get("providers", () => invoke<Provider[]>("list_providers")),
   listProviderSummaries: () =>

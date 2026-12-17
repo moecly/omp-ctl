@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { useApp } from "../../hooks/useApp";
 import { navigate } from "../../lib/router";
@@ -65,8 +66,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const run = (index: number) => {
     const item = results[index];
     if (!item) return;
+    // Commit the closed palette first so a reveal command does not capture the dialog.
+    flushSync(onClose);
     item.run();
-    onClose();
   };
 
   return (
@@ -101,7 +103,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             }}
           />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-1">
+        <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
           {results.length === 0 && (
             <div className="px-3 py-6 text-center text-[12px] text-[var(--color-fg-subtle)]">{t.shell.noResults}</div>
           )}
@@ -114,7 +116,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               onClick={() => run(i)}
               className={cn(
                 "flex h-[34px] w-full items-center gap-3 rounded-[var(--radius-md)] px-3 text-left text-[13px]",
-                i === cursor ? "bg-[var(--color-hover)] text-[var(--color-fg)]" : "text-[var(--color-fg-muted)]",
+                i === cursor
+                  ? "bg-[var(--m3-secondary-container)] text-[var(--m3-on-secondary-container)]"
+                  : "text-[var(--color-fg-muted)]",
               )}
             >
               <span className="min-w-0 flex-1 truncate">{item.label}</span>

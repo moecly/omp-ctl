@@ -84,6 +84,34 @@ async fn get_dirs() -> Result<DirInfo> {
 }
 
 #[tauri::command]
+async fn native_view_transitions() -> Result<bool> {
+    offload(|| {
+        #[cfg(target_os = "linux")]
+        {
+            // WebKitGTK 2.54 hangs inside document.startViewTransition when the
+            // DMA-BUF renderer is disabled (the X11 software fallback); use the
+            // CSS fallback there instead.
+            let disabled = |name: &str| {
+                std::env::var(name)
+                    .map(|value| {
+                        !value.is_empty()
+                            && value != "0"
+                            && !value.eq_ignore_ascii_case("false")
+                    })
+                    .unwrap_or(false)
+            };
+            Ok(!(disabled("WEBKIT_DISABLE_DMABUF_RENDERER")
+                || disabled("WEBKIT_DISABLE_COMPOSITING_MODE")))
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            Ok(true)
+        }
+    })
+    .await
+}
+
+#[tauri::command]
 async fn list_providers() -> Result<Vec<Provider>> {
     offload(move || {
         models::ensure_linked()?;
@@ -866,6 +894,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_dirs,
+            native_view_transitions,
             list_providers,
             list_provider_summaries,
             get_provider,

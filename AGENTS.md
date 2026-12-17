@@ -22,7 +22,7 @@ web/                    React + TypeScript + Vite + Tailwind v4 前端（bun 管
 dist/                   `just web-build` 产物（gitignore，Tauri frontendDist）
 src-tauri/src/
   fonts.rs              `~/.omp-ctl/fonts/`：导入/列出/删除/读取自定义字体（`fonts/tests.rs`）
-  lib.rs                Tauri 命令注册（71 个：66 + 5 工作区）+ SANDBOX_LOCK(cfg test)；命令一律 async + offload(spawn_blocking)，否则阻塞体跑在 IPC 主线程会卡窗口
+  lib.rs                Tauri 命令注册（72 个：67 + 5 工作区）+ SANDBOX_LOCK(cfg test)；命令一律 async + offload(spawn_blocking)，否则阻塞体跑在 IPC 主线程会卡窗口
   main.rs               3 行，调用 omp_ctl_lib::run()
   error.rs              AppError（serde tag="kind"）；Result<T, E = AppError>
   paths.rs              home/store_dir/agent_dir 解析 + DirInfo/DirSource（agent_dir 经 OnceLock 进程内缓存，避免每命令起 omp 子进程；cfg(test) 不缓存）
@@ -56,20 +56,20 @@ packaging/aur/           AUR 包：每个包一个子目录（omp-ctl 源码构�
 * [`Result`] 别名必须带默认错误参数：`pub type Result<T, E = AppError>`（rule `rs-result-type`）。
 * 前端只用 `web/src/components/ui` 内原语，不引入新 UI 依赖；代码编辑用 `textarea` + 行号栏（`CodeEditor`），不用 CodeMirror。
 * 样式统一用 Tailwind v4 工具类；类名拼接一律走 `cn()`（`web/src/lib/cn.ts`），不手写模板字符串。
-* 一切视觉走 Material Design 3：`app.css` 只声明 token 与动效，配色来自 `palettes.css` 的 `--m3-*`（10 套方案；青绿为 Evilo 角色表，其余为 M3 tonal-spot），组件一律用 `var(--color-*)`／`var(--radius-*)`，不写 `dark:` 变体。主题只有 `dark`/`light`，配色、字体和主题都存 localStorage；新安装默认浅色 + 青绿 + 寒蝉半圆体，语言默认跟随系统（`system_locale`）。配色与明暗切换都由 `reveal()`（`AppShell.tsx`）给出圆形的扩散过渡：先提交新配色，再从点击点扩散一层中性色圆盘并淡出。**不要**试图用 DOM 克隆做 MaskAnim 式擦除：`#root` 是 flex 子项，脱离文档后会塌成 0 高，克隆层是一张空白全屏遮罩，且移除回调不触发，把窗口永久涂黑（已实测踩过）。View Transitions 同样不可用：此 WebKitGTK 声明 `startViewTransition` 却永不 resolve。`index.html` 的内联脚本先定一次配色与色调，避免首帧闪烁。
-* 明暗只有两态：`ThemePref = "dark" | "light"`，没有存储值时 `loadThemePref()` 返回浅色；切换后写入 localStorage。配色只在 `AppShell` 的单个 `useEffect` 里 `applyPalette`，不要在 `setPalette`/`changeTheme` 里重复调用——两处写盘会让后一次 effect 用上一轮的派生 tone 覆盖刚切好的明暗。
+* 一切视觉走 Material Design 3：`app.css` 只声明 token 与动效，配色来自 `palettes.css` 的 `--m3-*`（10 套方案；青绿为 Evilo 角色表，其余为 M3 tonal-spot），组件一律用 `var(--color-*)`／`var(--radius-*)`，不写 `dark:` 变体。主题只有 `dark`/`light`，配色、字体和主题都存 localStorage；新安装默认浅色 + 青绿 + 寒蝉半圆体，语言默认跟随系统（`system_locale`）。配色与明暗切换都走 `reveal()`（`lib/appearance.ts`）的 Telegram 式软边圆形扩散：View Transitions 快照旧/新帧，根节点 `data-vt="expand"`（转深色/换配色，新帧从点击点扩散）或 `"contract"`（转浅色，旧帧向点击点收缩），遮罩外 40% 羽化；软件渲染 WebKitGTK（`WEBKIT_DISABLE_DMABUF_RENDERER`/`WEBKIT_DISABLE_COMPOSITING_MODE`，由 `native_view_transitions` 判定）或不支持时回退为中性色圆盘扩散。**不要**试图用 DOM 克隆做 MaskAnim 式擦除：`#root` 是 flex 子项，脱离文档后会塌成 0 高，克隆层是一张空白全屏遮罩，且移除回调不触发，把窗口永久涂黑（已实测踩过）。此 WebKitGTK 声明了 `startViewTransition` 却可能永不 resolve，`reveal()` 带 1500ms 兜底清理并在更新回调未执行时补提交主题。`index.html` 的内联脚本先定一次配色与色调，避免首帧闪烁。
+* 明暗只有两态：`ThemePref = "dark" | "light"`，没有存储值时 `loadThemePref()` 返回浅色；切换后写入 localStorage。配色只在 `AppShell` 的单个 `useLayoutEffect` 里 `applyPalette`（layout effect 保证 `flushSync` 提交时新配色已写入 DOM，供 View Transitions 捕获新帧），不要在 `setPalette`/`changeTheme` 里重复调用——两处写盘会让后一次 effect 用上一轮的派生 tone 覆盖刚切好的明暗。
 * 字体只有一条链路，别在别处再写 `font-family`：`app.css` 的 `--font-sans`（内置寒蝉半圆体 + 系统回退）、`--font-mono`（行内技术值——服务商 URL、模型 ID、路径、设置键、快捷键——**以 `var(--font-sans)` 开头**，跟随用户所选字体）与 `--font-code`（真正的等宽栈，只给代码编辑器）是唯一入口，`fontStack()`（`appearance.ts`）只在用户换字体时改写 `--font-sans`。`--font-mono`/`--font-code` 都必须带 CJK 尾部：路径 / JSON / 提示词正文这些区域混中文，裸 `monospace` 会把汉字丢给系统 CJK 字体（Windows 是微软雅黑），一句话里出现两种字形。`@font-face` 只能声明 `font-weight: 400`：字体本身只有 400 一个字面，写 `400 700` 会让 400–700 全部命中同一字面，Chromium 因此**不合成粗体**，`font-medium`/`font-semibold` 与正文像素级相同（实测 ink/bbox 完全一致）。
 * 内置字体是**全码位**子集（从上游 ChillRoundM v1.805 以 `--unicodes='*'` 生成，12,329 个码位，2.6 MB），不要再手工挑选"UI 需要的字"：旧子集少了 868 个码位（`×°±§©®™`、`‘’«»•‰`、`─│┌└`、`Ⅰ①②❶`、假名、希腊/西里尔），在 Windows 上逐字回退到 Segoe UI Symbol / 雅黑，而 Linux 回退到 Noto Sans CJK 观感接近，所以这个缺陷只在 Windows 显形。上游本身没有 `⎋ ⇥ ⌘ ↻`，这类符号一律换成文字（Esc / Tab / 平台修饰键）或 lucide 图标，不要指望字体补齐。
-* `⌘` 只允许出现在 macOS：快捷键提示用 `MOD_LABEL`（`lib/chord.ts`，macOS 为 `⌘`，其余为 `Ctrl`），硬写 `⌘K` 在 Windows 上既是错的信息也缺字形。
+* `⌘` 只允许出现在 macOS：快捷键提示用 `MOD_LABEL` 或 `shortcutLabel()`（`lib/chord.ts`，macOS 为 `⌘K`，其余为 `Ctrl+K`），硬写 `⌘K` 在 Windows 上既是错的信息也缺字形；不要直接拼 `MOD_LABEL + key`（会得到 `CtrlK`）。
 * 图标统一由 `svg.lucide` 的 `stroke-width`/圆角衔接覆盖，不在调用处逐个调线宽。
-* 输入类控件用**描边式**（`CONTROL_BASE`）：`--color-surface-2` 与页面底色只差 1.11:1，填充式在本项目的 tonal-spot 配色下不可见；边界必须靠 `--color-border-strong` 的实线画出（实测 5.83:1）。不要改回填充式或只靠色阶区分。
+* 输入类控件用**描边式**（`CONTROL_BASE`）：`--color-surface-2`（`--surface-inset`）与页面底色色阶接近，填充式在本项目的 tonal-spot 配色下不可见；边界必须靠 `--color-border-strong` 的实线画出（实测 5.83:1）。不要改回填充式或只靠色阶区分。
 * 全局 `button/a/input/...` 的 transition 只允许合成属性（background-color/color/transform/opacity）。此前包含 `box-shadow` 与 `border-color`，两者逐帧触发重绘；展开的服务商表单里有 80+ 控件，滚动时是成百个重绘目标。
 * 展开/收缩统一用 `<Collapse>`（`components/ui`；关闭时保留内容到过渡结束后再卸载）+ `.collapsible` 的 `grid-template-rows: 0fr ↔ 1fr` 过渡；不要直接按布尔值条件挂载，否则只有展开有高度动画、收缩会瞬间跳。
 * 悬浮层（Dialog、菜单、命令面板）用 `.glass-strong`：色调渐变 + 细亮边 + 顶部内高光 + 柔光阴影；不要用 `backdrop-filter`（WebKitGTK 软件光栅化下大面板/滚动区域会明显卡顿），页面与展开的服务商表单保持实色。模型行用 `.model-card[data-open]` 表达展开色：只用扁平 tonal 填充 + 3px 内嵌强调条，不要给每行加渐变/阴影（30+ 行时滚动会掉帧）。
 * 列表行若要有完整圆角，行内不能铺满容器宽度：`overflow-x-auto` + 满宽 background 会把左右圆角切掉。行用 `px-3` 的内缩胶囊，容器给 `-mx-1 px-1` 留出裁切余量。
-* 可点击面必须带 M3 state layer：用 `useRipple()`（`web/src/lib/ripple.ts`）返回的 `ripple` + `rippleTarget`，宿主自己 `relative isolate overflow-hidden`，波纹才能被自身圆角裁住。只给大容器加、不给行内小控件加会看起来像没实现。
+* 可点击面必须带 M3 state layer：用 `useRipple()`（`web/src/lib/ripple.ts`）返回的 `ripple` + `rippleTarget`，宿主自己 `relative isolate overflow-hidden`，波纹才能被自身圆角裁住。普通 `button`/`[role=button|option|tab]` 不写 hook 也会由 `installGlobalRipple()`（`main.tsx`）的全局 pointerdown 委派补上同款波纹。波纹按下扩散并保持、松手淡出（`is-expanding`/`is-leaving`），不要改回一次性 animation。
 * 默认配色是青绿（`DEFAULT_PALETTE = "teal"`）；配色定义在 `web/scripts/gen-palettes.mjs`，`index.html` 内联脚本的默认值必须一致。青绿使用 Evilo 的显式明暗角色表，其余配色由 M3 tonal-spot 生成。
-* 主题揭示的克隆层必须冻结：`.theme-mask *` 关闭所有 animation/transition，否则入场动画会在冻结帧里重放，观感等同页面刷新。
+* 主题揭示期间（`:root[data-vt]`）所有子元素的颜色过渡必须归零（`transition-duration: 0s !important`），否则新帧捕获时控件还在补色；换配色前先关闭菜单/命令面板（`flushSync`），避免旧帧快照里还带着悬浮层。
 * 每个页面最外层必须用 `PageContainer`（`{title, description?, actions?, children}`）；列表用全宽 `divide-y` 或 `<table>`，不叠 Card。
 * `web/src/lib/ipc.ts` 的参数名必须与 Rust `#[tauri::command]` 参数名逐字一致（如 `oldId`/`newId`）。
 * 所有写盘走 `store::write_atomic`，写前经 `backup_file` 生成 `.bak.<ts>`。

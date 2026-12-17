@@ -1,5 +1,20 @@
 import { PALETTES, type Palette, DEFAULT_PALETTE } from "./palettes";
 
+export type Point = { x: number; y: number };
+export type RevealDirection = "expand" | "contract";
+
+/** Part of the radius the soft edge fades over, matching Telegram's ThemeRevealView. */
+const SOFT_EDGE = 0.4;
+let revealSequence = 0;
+
+// WebKitGTK hangs in startViewTransition when its DMA-BUF renderer is disabled;
+// inside Tauri we start disabled and enable it once the backend confirms it is safe.
+let viewTransitionsEnabled = typeof window === "undefined" || !("__TAURI_INTERNALS__" in window);
+
+export function setViewTransitionsEnabled(enabled: boolean) {
+  viewTransitionsEnabled = enabled;
+}
+
 /** Persisted appearance choices. Theme is separate from the palette. */
 export interface Appearance {
   palette: string;
@@ -71,6 +86,84 @@ export function fontStack(family: string): string {
   if (!family || family === SYSTEM_FONT) return fallback;
   // Imported fonts keep their file stem as the family name.
   return `"${family}", ${fallback}`;
+}
+
+/**
+ * Telegram's day/night reveal: the outgoing frame is replaced by the incoming
+ * one through a soft-edged circle that grows from (or shrinks into) the press
+ * point. View Transitions provides the real old/new snapshots; the mask and
+ * animation live in app.css (`data-vt` on the root).
+ *
+ * `expand`: the new theme grows from the point (going dark, picking a palette).
+ * `contract`: the old theme shrinks into the point (going light).
+ */
+export function reveal(
+  commit: () => void,
+  origin: Point = { x: window.innerWidth - 40, y: 28 },
+  direction: RevealDirection = "expand",
+) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    commit();
+    return;
+  }
+
+  const { x, y } = origin;
+  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  const root = document.documentElement;
+
+  if (viewTransitionsEnabled && typeof document.startViewTransition === "function" && document.visibilityState !== "hidden") {
+    const sequence = ++revealSequence;
+    // Includes the feather so the opaque part reaches the far corner at the end.
+    root.style.setProperty("--vt-x", `${x}px`);
+    root.style.setProperty("--vt-y", `${y}px`);
+    root.style.setProperty("--vt-cover", `${radius / (1 - SOFT_EDGE)}px`);
+
+    let timer = 0;
+    let committed = false;
+    const cleanup = () => {
+      if (sequence !== revealSequence) return;
+      window.clearTimeout(timer);
+      delete root.dataset.vt;
+      root.style.removeProperty("--vt-x");
+      root.style.removeProperty("--vt-y");
+      root.style.removeProperty("--vt-cover");
+    };
+    try {
+      const transition = document.startViewTransition(() => {
+        committed = true;
+        root.dataset.vt = direction;
+        commit();
+      });
+      transition.finished.catch(() => {}).finally(cleanup);
+      // Belt and braces: a transition that never finishes must not leave the
+      // root marked as animating, and a WebView that never invokes the update
+      // callback (WebKitGTK hangs here) still gets the theme applied.
+      timer = window.setTimeout(() => {
+        if (sequence !== revealSequence || committed) return;
+        cleanup();
+        commit();
+      }, 1500);
+      return;
+    } catch {
+      cleanup();
+      commit();
+      return;
+    }
+  }
+
+  // Fallback when View Transitions is unavailable or unsafe (software-rendered
+  // WebKitGTK): a neutral disc grows from the press point and fades over the
+  // palette that was already swapped.
+  commit();
+  const disc = document.createElement("div");
+  disc.className = "theme-disc";
+  disc.setAttribute("aria-hidden", "true");
+  disc.style.setProperty("--disc-x", `${x}px`);
+  disc.style.setProperty("--disc-y", `${y}px`);
+  disc.style.setProperty("--disc-r", `${radius}px`);
+  disc.addEventListener("animationend", () => disc.remove(), { once: true });
+  window.setTimeout(() => disc.remove(), 1200);
+  document.body.appendChild(disc);
 }
 
 /** Make an imported font loadable by injecting an `@font-face` rule. */

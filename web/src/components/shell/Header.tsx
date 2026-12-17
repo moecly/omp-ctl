@@ -8,11 +8,17 @@ import { pageTitle } from "./AppShell";
 import { PALETTES } from "../../lib/palettes";
 import { LOCALES, type Locale } from "../../lib/i18n";
 import { cn } from "../../lib/cn";
-import { MOD_LABEL } from "../../lib/chord";
-import { useRipple } from "../../lib/ripple";
+import { MOD_LABEL, shortcutLabel } from "../../lib/chord";
+import type { Point } from "../../lib/appearance";
 import { IconButton, Kbd } from "../ui";
 
 const LOCALE_LABEL: Record<Locale, string> = { zh: "中文", en: "English" };
+
+function clickPoint(e: React.MouseEvent<HTMLButtonElement>): Point | undefined {
+  if (e.detail > 0) return { x: e.clientX, y: e.clientY };
+  const rect = e.currentTarget.getBoundingClientRect();
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+}
 
 /** Dismiss on outside click or Escape. */
 function useDismiss(open: boolean, close: () => void) {
@@ -41,7 +47,6 @@ export function Header({ route, onOpenPalette }: { route: Route; onOpenPalette: 
   const [localeMenu, setLocaleMenu] = useState(false);
   const paletteRef = useDismiss(paletteMenu, () => setPaletteMenu(false));
   const localeRef = useDismiss(localeMenu, () => setLocaleMenu(false));
-  const { ripple, rippleTarget } = useRipple();
 
   const active = PALETTES.find((p) => p.id === palette) ?? PALETTES[0];
 
@@ -52,12 +57,14 @@ export function Header({ route, onOpenPalette }: { route: Route; onOpenPalette: 
       <div className="ml-auto flex items-center gap-1.5">
         <button
           type="button"
-          onClick={onOpenPalette}
-          className="flex h-9 items-center gap-2 rounded-full border border-[var(--color-border)] pl-3 pr-2 text-[12px] text-[var(--color-fg-subtle)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-fg)]"
+          onClick={() => { setPaletteMenu(false); setLocaleMenu(false); onOpenPalette(); }}
+          aria-label={t.shell.commandPalette}
+          aria-keyshortcuts={MOD_LABEL === "Ctrl" ? "Control+k" : "Meta+k"}
+          className="flex h-9 items-center gap-2 rounded-full border border-[var(--color-border)] pl-3 pr-2 text-[12px] text-[var(--color-fg-muted)] transition-colors hover:bg-[var(--color-hover)] hover:text-[var(--color-fg)]"
         >
           <Search size={14} />
-          <span className="hidden sm:inline">{t.shell.commandPaletteHint}</span>
-          <Kbd>{MOD_LABEL}K</Kbd>
+          <span className="hidden text-[var(--color-fg-subtle)] sm:inline">{t.shell.commandPaletteHint}</span>
+          <Kbd>{shortcutLabel("K")}</Kbd>
         </button>
 
         <div className="relative" ref={localeRef}>
@@ -68,12 +75,13 @@ export function Header({ route, onOpenPalette }: { route: Route; onOpenPalette: 
               setPaletteMenu(false);
             }}
             active={localeMenu}
-            className="h-9 w-9 rounded-full"
+            aria-expanded={localeMenu}
+            className="h-9 w-9 border border-[var(--color-border)] hover:bg-[var(--color-hover)] hover:text-[var(--color-fg)]"
           >
             <Globe size={16} strokeWidth={2} />
           </IconButton>
           {localeMenu && (
-            <div className="dialog-in glass-strong absolute right-0 top-11 z-50 min-w-[180px] rounded-[var(--radius-lg)] p-1.5">
+            <div className="dialog-in glass-strong absolute right-0 top-11 z-50 min-w-[180px] rounded-[var(--radius-lg)] p-2">
               {LOCALES.map((l) => (
                 <button
                   key={l}
@@ -84,7 +92,9 @@ export function Header({ route, onOpenPalette }: { route: Route; onOpenPalette: 
                   }}
                   className={cn(
                     "flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-2.5 py-2 text-left text-[13px]",
-                    l === locale ? "text-[var(--color-fg)]" : "text-[var(--color-fg-muted)] hover:bg-[var(--color-hover)]",
+                    l === locale
+                      ? "bg-[var(--m3-secondary-container)] text-[var(--m3-on-secondary-container)]"
+                      : "text-[var(--color-fg-muted)] hover:bg-[var(--color-hover)]",
                   )}
                 >
                   <span className="flex h-4 w-4 items-center justify-center">{l === locale && <Check size={14} />}</span>
@@ -100,6 +110,7 @@ export function Header({ route, onOpenPalette }: { route: Route; onOpenPalette: 
             type="button"
             title={`${t.shell.palette}: ${locale === "zh" ? active.zh : active.en}`}
             aria-label={`${t.shell.palette}: ${locale === "zh" ? active.zh : active.en}`}
+            aria-expanded={paletteMenu}
             onClick={() => {
               setPaletteMenu((v) => !v);
               setLocaleMenu(false);
@@ -107,7 +118,7 @@ export function Header({ route, onOpenPalette }: { route: Route; onOpenPalette: 
             className={cn(
               "relative isolate flex h-9 items-center gap-1.5 overflow-hidden rounded-full border border-[var(--color-border)] px-2.5 text-[12px] text-[var(--color-fg-muted)]",
               "transition-colors hover:bg-[var(--color-hover)]",
-              paletteMenu && "bg-[var(--color-active)] text-[var(--color-fg)]",
+              paletteMenu && "bg-[var(--color-accent-soft)] text-[var(--m3-on-primary-container)]",
             )}
           >
             <span className="flex gap-0.5">
@@ -122,7 +133,7 @@ export function Header({ route, onOpenPalette }: { route: Route; onOpenPalette: 
             <ChevronDown size={13} />
           </button>
           {paletteMenu && (
-            <div className="dialog-in glass-strong absolute right-0 top-11 z-50 w-[248px] rounded-[var(--radius-lg)] p-1.5">
+            <div className="dialog-in glass-strong absolute right-0 top-11 z-50 max-h-[calc(100dvh-60px)] w-[248px] overflow-y-auto rounded-[var(--radius-lg)] p-2">
               <div className="flex items-center gap-1.5 px-2 py-1.5 text-[11px] uppercase tracking-wide text-[var(--color-fg-subtle)]">
                 <PaletteIcon size={12} />
                 {t.shell.palette}
@@ -132,17 +143,18 @@ export function Header({ route, onOpenPalette }: { route: Route; onOpenPalette: 
                   key={p.id}
                   type="button"
                   onClick={(e) => {
+                    const origin = clickPoint(e);
                     // Close the menu *before* the reveal snapshots the frame.
                     // Otherwise the frozen copy still shows the open menu and
                     // the user watches it linger, then pop away when the mask
                     // finishes — the "page refreshed itself" flicker.
                     flushSync(() => setPaletteMenu(false));
-                    setPalette(p.id, { x: e.clientX, y: e.clientY });
+                    setPalette(p.id, origin);
                   }}
                   className={cn(
                     "list-in flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-[13px]",
                     p.id === palette
-                      ? "bg-[var(--color-active)] text-[var(--color-fg)]"
+                      ? "bg-[var(--m3-secondary-container)] text-[var(--m3-on-secondary-container)]"
                       : "text-[var(--color-fg-muted)] hover:bg-[var(--color-hover)]",
                   )}
                   style={{ ["--list-index" as string]: i }}
@@ -158,14 +170,10 @@ export function Header({ route, onOpenPalette }: { route: Route; onOpenPalette: 
           )}
         </div>
 
-        <button
-          type="button"
-          title={`${t.shell.theme}: ${theme === "dark" ? t.shell.themeDark : t.shell.themeLight}`}
-          aria-label={`${t.shell.theme}: ${theme === "dark" ? t.shell.themeDark : t.shell.themeLight}`}
-          onPointerDown={ripple}
-          ref={rippleTarget as React.Ref<HTMLButtonElement>}
-          onClick={(e) => setThemePref(theme === "dark" ? "light" : "dark", { x: e.clientX, y: e.clientY })}
-          className="relative isolate flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-[var(--color-fg-muted)] transition-colors duration-[var(--dur-short)] hover:bg-[color-mix(in_srgb,var(--color-fg)_8%,transparent)] hover:text-[var(--color-fg)]"
+        <IconButton
+          label={`${t.shell.theme}: ${theme === "dark" ? t.shell.themeDark : t.shell.themeLight}`}
+          className="h-9 w-9 border border-[var(--color-border)] hover:bg-[var(--color-hover)] hover:text-[var(--color-fg)]"
+          onClick={(e) => setThemePref(theme === "dark" ? "light" : "dark", clickPoint(e))}
         >
           {/* Two icons cross-fade instead of popping: only the active one is
               visible, stacked and scaled slightly, so the toggle reads as a
@@ -182,7 +190,7 @@ export function Header({ route, onOpenPalette }: { route: Route; onOpenPalette: 
               <Glyph size={16} />
             </span>
           ))}
-        </button>
+        </IconButton>
       </div>
     </header>
   );

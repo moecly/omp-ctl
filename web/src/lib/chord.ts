@@ -3,7 +3,14 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 const MODIFIER_KEYS = new Set(["Control", "Meta", "Alt", "Shift"]);
 
 /** Primary modifier as the platform writes it: Command on macOS, Control elsewhere. */
-export const MOD_LABEL = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl";
+const USES_COMMAND = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
+
+export const MOD_LABEL = USES_COMMAND ? "⌘" : "Ctrl";
+
+/** Display label for a modified shortcut, e.g. `Ctrl+K` on Linux/Windows and `⌘K` on macOS. */
+export function shortcutLabel(key: string): string {
+  return USES_COMMAND ? `⌘${key}` : `Ctrl+${key}`;
+}
 
 const NAMED: Record<string, string> = {
   " ": "Space",
